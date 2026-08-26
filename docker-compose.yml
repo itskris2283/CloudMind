@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: cloudmind-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: cloudmind
+
+  redis:
+    image: redis:7-alpine
+    container_name: cloudmind-redis
+    ports:
+      - "6379:6379"
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: cloudmind-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017
+      - REDIS_URL=redis://redis:6379/0
+      - CHROMADB_PATH=/chroma_data
+      - JWT_SECRET=${JWT_SECRET:-change-this-in-production}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - FRONTEND_URL=http://localhost:5173
+    volumes:
+      - chroma_data:/chroma_data
+      - ./backend:/app
+    depends_on:
+      - mongodb
+      - redis
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    container_name: cloudmind-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: cloudmind-worker
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017
+      - REDIS_URL=redis://redis:6379/0
+      - CHROMADB_PATH=/chroma_data
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+    volumes:
+      - chroma_data:/chroma_data
+    depends_on:
+      - mongodb
+      - redis
+    command: celery -A app.workers.celery_app worker --loglevel=info
+
+volumes:
+  mongodb_data:
+  chroma_data:

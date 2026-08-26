@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+.env
+*.env.local
+
+# Node
+node_modules/
+dist/
+build/
+.next/
+.env.local
+.env.development.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.override.yml
+
+# MongoDB
+data/
+
+# ChromaDB
+chroma_data/
+
+# Uploads
+uploads/
+
+# Logs
+*.log
+
+nul

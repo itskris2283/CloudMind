@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-dark-600;
+  }
+  body {
+    @apply bg-dark-900 text-gray-100 antialiased;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply bg-dark-800/80 backdrop-blur-xl border border-dark-600/50;
+  }
+  .card {
+    @apply glass rounded-xl p-6;
+  }
+  .btn-primary {
+    @apply px-4 py-2 bg-accent hover:bg-accent-600 text-white rounded-lg font-medium transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-ghost {
+    @apply px-4 py-2 text-gray-300 hover:text-white hover:bg-dark-700 rounded-lg font-medium transition-colors duration-200;
+  }
+  .input {
+    @apply w-full px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-colors duration-200;
+  }
+  .badge {
+    @apply px-2 py-1 text-xs font-medium rounded-full;
+  }
+  .badge-critical {
+    @apply badge bg-red-500/10 text-red-400 border border-red-500/20;
+  }
+  .badge-high {
+    @apply badge bg-orange-500/10 text-orange-400 border border-orange-500/20;
+  }
+  .badge-medium {
+    @apply badge bg-yellow-500/10 text-yellow-400 border border-yellow-500/20;
+  }
+  .badge-low {
+    @apply badge bg-green-500/10 text-green-400 border border-green-500/20;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-dark-500 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-dark-400;
+}
