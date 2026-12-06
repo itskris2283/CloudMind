@@ -15,6 +15,7 @@ CloudMind is an AI-powered platform that understands Infrastructure-as-Code the 
 - **Report Generation** - Security reports, DNA/health reports, and infrastructure summaries
 - **Semantic Search** - Find resources by meaning using sentence transformers + ChromaDB vector search
 - **Auth** - JWT-based registration and login with refresh tokens
+- **CloudMind Impact (CLI & CI)** - Offline Git revision diffing, downstream blast radius analysis, and security regression detection for Terraform pull requests (see [docs/CLOUDMIND_IMPACT.md](docs/CLOUDMIND_IMPACT.md))
 
 ## Tech Stack
 

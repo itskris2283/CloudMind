@@ -1,0 +1,64 @@
+name: CloudMind Impact PR Analysis
+
+on:
+  pull_request:
+    paths:
+      - "**/*.tf"
+      - "**/*.tfvars"
+      - "backend/app/impact/**"
+      - "backend/app/parser/terraform/**"
+
+permissions:
+  contents: read
+
+jobs:
+  cloudmind-impact:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history for merge-base
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install minimal analysis dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install python-hcl2==4.3.4 networkx==3.3
+
+      - name: Run CloudMind Impact (merge-base vs HEAD)
+        id: impact
+        env:
+          PYTHONPATH: backend
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set +e
+          python -m app.cli impact \
+            --base "origin/${BASE_REF}" \
+            --head HEAD \
+            --merge-base \
+            --format markdown \
+            --output impact-report.md \
+            --fail-on high
+          EXIT_CODE=$?
+          python -m app.cli impact \
+            --base "origin/${BASE_REF}" \
+            --head HEAD \
+            --merge-base \
+            --format json \
+            --output impact-report.json || true
+          cat impact-report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$EXIT_CODE"
+
+      - name: Upload Impact Report Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudmind-impact-report
+          path: |
+            impact-report.md
+            impact-report.json
