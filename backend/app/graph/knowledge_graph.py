@@ -36,7 +36,7 @@ class KnowledgeGraphEngine:
                     evidence=rel.evidence,
                 )
 
-        return self._get_graph_summary()
+        return self.to_dict()
 
     def _get_graph_summary(self) -> Dict[str, Any]:
         return {
@@ -152,20 +152,66 @@ class KnowledgeGraphEngine:
                 )
         return dead
 
-    def get_impact_analysis(self, resource_name: str) -> Dict[str, Any]:
-        affected = set()
-        if not self.graph.has_node(resource_name):
-            return {"affected_resources": [], "message": "Resource not found"}
+    DEPENDENCY_EDGE_TYPES = {"references", "depends_on"}
 
-        for _, target in nx.dfs_edges(self.graph, source=resource_name):
-            affected.add(target)
+    def get_impact_analysis(
+        self,
+        resource_name: str,
+        dependency_edge_types: Optional[set] = None,
+    ) -> Dict[str, Any]:
+        """Compute downstream consumers potentially impacted by changes to resource_name.
+
+        For consumer-to-dependency edges (e.g. Terraform ``references`` and
+        ``depends_on``), downstream consumers are reached by traversing incoming
+        edges via cycle-safe BFS. Non-dependency edges such as ``routes_to`` are
+        excluded by default.
+        """
+        if not self.graph.has_node(resource_name):
+            return {"affected_count": 0, "affected_resources": [], "message": "Resource not found"}
+
+        allowed_types = (
+            dependency_edge_types
+            if dependency_edge_types is not None
+            else self.DEPENDENCY_EDGE_TYPES
+        )
+
+        from collections import deque
+
+        visited = {resource_name}
+        queue = deque([(resource_name, 0, [resource_name])])
+        affected_entries: List[Dict[str, Any]] = []
+
+        while queue:
+            current, depth, path = queue.popleft()
+            # Deterministic neighbor ordering
+            neighbors = sorted(
+                {
+                    source
+                    for source, _, data in self.graph.in_edges(current, data=True)
+                    if data.get("relationship", "unknown") in allowed_types
+                }
+            )
+            for consumer in neighbors:
+                if consumer in visited:
+                    continue
+                visited.add(consumer)
+                new_depth = depth + 1
+                new_path = path + [consumer]
+                affected_entries.append(
+                    {
+                        "name": consumer,
+                        "type": self.graph.nodes[consumer].get("type", "unknown"),
+                        "depth": new_depth,
+                        "path": new_path,
+                    }
+                )
+                queue.append((consumer, new_depth, new_path))
+
+        affected_entries.sort(key=lambda item: (item["depth"], item["name"]))
 
         return {
-            "affected_count": len(affected),
-            "affected_resources": [
-                {"name": n, "type": self.graph.nodes[n].get("type", "unknown")}
-                for n in affected
-            ],
+            "affected_count": len(affected_entries),
+            "affected_resources": affected_entries,
         }
 
     def to_dict(self) -> Dict[str, Any]:
